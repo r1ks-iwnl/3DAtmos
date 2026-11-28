@@ -1,0 +1,27 @@
+# CMake / build
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+build/
+log.txt
+.cache
+
+# binare
+*.o
+*.o.d
+*.exe
+*.out
+*.log
+*.obj
+*.pdb
+*.ilk
+
+# editor / OS
+.DS_Store
+Thumbs.db
+.vscode/
+*.swp
+*.pyc
+
+# imgui
+imgui.ini
