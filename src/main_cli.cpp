@@ -1,5 +1,89 @@
-#include <cstdio>
+#include <algorithm>
+#include <chrono>
+#include <thread>
+#include "atmos_sim_core/atmos_grid.hpp"
+#include <iostream>
+
+constexpr double ATMOS_TICK = 0.1; //10 ticks/s
+void render_grid_console(const atmos_grid& grid, float max_o2);
 
 int main(){
-    std::printf("labubu");
+	auto last_time = std::chrono::steady_clock::now();
+	double accumulated = 0.0;
+
+	atmos_grid grid = atmos_grid(5, 3, 1);
+	grid.oxygen[0] = 250000;
+	grid.solid[grid.index(3, 0, 0)] = 1;
+	grid.solid[grid.index(2, 1, 0)] = 1;
+	grid.solid[grid.index(1, 2, 0)] = 1;
+
+	while(true){
+		std::cout << "\033[2J\033[?25l";
+		auto now = std::chrono::steady_clock::now();
+
+		double frame_dt = std::chrono::duration<double>(now - last_time).count();
+		last_time = now;
+
+		frame_dt = std::clamp(frame_dt, 0.0, 0.3001); //IEE-754 memes
+		accumulated += frame_dt;
+
+		render_grid_console(grid, 250000.0f);
+		while(accumulated >= ATMOS_TICK){
+			tick(grid);
+			std::cout << std::endl;
+			accumulated -= ATMOS_TICK;
+		}
+		
+		std::this_thread::sleep_for(std::chrono::milliseconds(16));
+	}
+
+	return 0;
+}
+
+void render_grid_console(const atmos_grid& grid, float max_o2) {
+    // 10-step ASCII density ramp from vacuum (' ') to dense ('@')
+    static constexpr std::string_view RAMP = ".:-=+*#%@";
+
+    std::string frame;
+    frame.reserve(grid.height * (grid.depth * (grid.width * 2 + 3) + 1) + 64);
+
+    // Move cursor to top-left (home) without clearing screen to prevent flicker
+    frame += "\033[H";
+
+    // Slice headers
+    for (int z = 0; z < grid.depth; ++z) {
+        char header[32];
+        std::snprintf(header, sizeof(header), "z=%-3d", z);
+        frame += header;
+        int pad = grid.width * 2 - 5;
+        if (pad > 0) frame.append(pad, ' ');
+        if (z < grid.depth - 1) frame += " | ";
+    }
+    frame += '\n';
+
+    // Render all Z-slices side-by-side, row by row
+    for (int y = 0; y < grid.height; ++y) {
+        for (int z = 0; z < grid.depth; ++z) {
+            for (int x = 0; x < grid.width; ++x) {
+                int idx = grid.index(x, y, z);
+
+                if (grid.solid[idx] == 1) {
+                    frame += "[]"; // Solid wall
+                } else {
+                    float norm = std::clamp(grid.oxygen[idx] / max_o2, 0.0f, 1.0f);
+                    size_t ramp_idx = static_cast<size_t>(norm * (RAMP.size() - 1));
+                    char ch = RAMP[ramp_idx];
+                    // Double character keeps grid cells roughly square in terminal fonts
+                    frame += ch;
+                    frame += ch;
+                }
+            }
+            if (z < grid.depth - 1) {
+                frame += " | ";
+            }
+        }
+        frame += '\n';
+    }
+
+    std::cout << frame << std::flush;
 }

@@ -5,7 +5,9 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED True)
 
 
-add_executable(cli src/main_cli.cpp)
+add_executable(cli src/main_cli.cpp
+    src/atmos_sim_core/atmos_grid.hpp
+    src/atmos_sim_core/atmos_grid.cpp)
 
 #ASAN/UBSAN
 if(MSVC)
