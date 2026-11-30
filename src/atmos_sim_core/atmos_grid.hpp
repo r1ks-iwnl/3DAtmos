@@ -1,26 +1,68 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <vector>
+#include <array>
+
+enum gas { O2, N2, COUNT };
+
+constexpr float T20C = 293.15f; //K
+constexpr float R_GAS = 8.3144f; //Molar gas constant
+// J/(mol * K) Molar heat capacity C_{v,m}, constant volume
+constexpr float HEAT_CAP[gas::COUNT] = {
+	21.0f, //O2
+	20.8f,  //N2
+};
+// g/mol
+constexpr float MOLAR_MASS[gas::COUNT] = {
+	31.998f, //O2
+	28.0134f, //N2
+};
+constexpr float BASE_DIFFUSION_RATE = 0.03f;
+constexpr float LIGHTEST_MOLAR_MASS = *std::min_element(MOLAR_MASS, MOLAR_MASS + gas::COUNT);
+
+// Based on Graham's Law
+inline const std::array<float, gas::COUNT> DIFFUSION_RATE = [](){
+	std::array<float, gas::COUNT> rates;
+	
+	for(int i = 0; i < gas::COUNT; i++){
+		rates[i] = BASE_DIFFUSION_RATE * std::sqrt(LIGHTEST_MOLAR_MASS / MOLAR_MASS[i]);
+	}
+	return rates;
+}();
+
+
 
 struct atmos_grid{
 	int width = 0;
 	int height = 0;
 	int depth = 0;
 	
+	
 	//double-buffered so we move only one step at a time
-	std::vector<float> oxygen;
-	std::vector<float> oxygen_next;
-	
+	std::array<std::vector<float>, gas::COUNT> gases;
+	std::array<std::vector<float>, gas::COUNT> gases_next;
 	std::vector<uint8_t> solid; //vector<bool> sucks apparently
+
+	std::vector<float> temp;
+	std::vector<float> temp_next;
+	std::vector<float> pressure;
 	
-	atmos_grid(int w, int h, int d) :
-		width(w), height(h), depth(d), 
-		oxygen(w*d*h, 0.0f), oxygen_next(w*d*h, 0.0f),
-		solid(w*d*h, 0) {}
+	atmos_grid(int w, int h, int d) : width(w), height(h), depth(d), solid(size(), 0),
+		temp(size(), T20C), temp_next(size(), T20C), pressure(size(), 0.0f) 
+	{
+		for(auto& gas : gases){
+			gas.resize(size(), 0.0f);
+		}
+		for(auto& gas : gases_next){
+			gas.resize(size(), 0.0f);
+		}
+	}
 
 	//apparently operator= gets deleted if this is just a regular const
-	static constexpr float DIFFUSION_RATE = 0.1f;
+	static constexpr float FLOW_RATE = 0.12f;
 
 	///Which cell are we in?
 	int index(int x, int y, int z) const{
@@ -39,6 +81,7 @@ struct atmos_grid{
 	///What are the coordinates of our cell?
 	coords_struct coords(int index) const;
 
+	///Are we still inside the grid?
 	bool in_bounds(int x, int y, int z) const{
 		if(x >= 0 && x < width && y >= 0 && y < height && z >= 0 && z < depth){
 			return true;

@@ -12,7 +12,8 @@ int main(){
 	double accumulated = 0.0;
 
 	atmos_grid grid = atmos_grid(5, 3, 1);
-	grid.oxygen[0] = 250000;
+	grid.gases[gas::O2][0] = 250000;
+    grid.gases[gas::N2][grid.size() - 1] = 250000;
 	grid.solid[grid.index(3, 0, 0)] = 1;
 	grid.solid[grid.index(2, 1, 0)] = 1;
 	grid.solid[grid.index(1, 2, 0)] = 1;
@@ -40,8 +41,8 @@ int main(){
 	return 0;
 }
 
-void render_grid_console(const atmos_grid& grid, float max_o2) {
-    // 10-step ASCII density ramp from vacuum (' ') to dense ('@')
+void render_grid_console(const atmos_grid& grid, float max_gas) {
+    // 9-step ASCII density ramp from low ('.') to dense ('@')
     static constexpr std::string_view RAMP = ".:-=+*#%@";
 
     std::string frame;
@@ -70,9 +71,15 @@ void render_grid_console(const atmos_grid& grid, float max_o2) {
                 if (grid.solid[idx] == 1) {
                     frame += "[]"; // Solid wall
                 } else {
-                    float norm = std::clamp(grid.oxygen[idx] / max_o2, 0.0f, 1.0f);
+                    float total_gas = 0.0f;
+                    for (const auto& gas : grid.gases) {
+                        total_gas += gas[idx];
+                    }
+
+                    float norm = std::clamp(total_gas / max_gas, 0.0f, 1.0f);
                     size_t ramp_idx = static_cast<size_t>(norm * (RAMP.size() - 1));
                     char ch = RAMP[ramp_idx];
+
                     // Double character keeps grid cells roughly square in terminal fonts
                     frame += ch;
                     frame += ch;

@@ -8,7 +8,8 @@ constexpr int DIRS[6][3] = {
 };
 
 void diffusion(atmos_grid& grid){
-	grid.oxygen_next = grid.oxygen;
+	//Sync the buffers
+	grid.gases_next = grid.gases;
 
 	//CPU cache-hit-maxxing or something
 	for(int z = 0; z < grid.depth; z++){
@@ -33,15 +34,17 @@ void diffusion(atmos_grid& grid){
 					if(grid.solid[next_index] == 1){
 						continue;
 					}
-					//add n2 also, code needs restructure probably
-					float flow = (grid.oxygen[next_index] - grid.oxygen[index]) * grid.DIFFUSION_RATE;
-					grid.oxygen_next[index] += flow;
+
+					for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
+						float flow = (grid.gases[our_gas][next_index] - grid.gases[our_gas][index]) * grid.FLOW_RATE;
+						grid.gases_next[our_gas][index] += flow;
+					}
 				}
 			}
 		}
 	}
 
-	std::swap(grid.oxygen, grid.oxygen_next);
+	std::swap(grid.gases, grid.gases_next);
 }
 
 void tick(atmos_grid& grid){
