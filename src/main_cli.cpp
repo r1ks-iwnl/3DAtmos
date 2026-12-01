@@ -11,12 +11,12 @@ int main(){
 	auto last_time = std::chrono::steady_clock::now();
 	double accumulated = 0.0;
 
-	atmos_grid grid = atmos_grid(5, 3, 1);
+	atmos_grid grid = atmos_grid(5, 1, 1);
 	grid.gases[gas::O2][0] = 250000;
-    grid.gases[gas::N2][grid.size() - 1] = 250000;
-	grid.solid[grid.index(3, 0, 0)] = 1;
-	grid.solid[grid.index(2, 1, 0)] = 1;
-	grid.solid[grid.index(1, 2, 0)] = 1;
+    //grid.gases[gas::N2][grid.size() - 1] = 250000;
+	//grid.solid[grid.index(3, 0, 0)] = 1;
+	//grid.solid[grid.index(2, 1, 0)] = 1;
+	//grid.solid[grid.index(1, 2, 0)] = 1;
 
 	while(true){
 		std::cout << "\033[2J\033[?25l";
@@ -31,6 +31,9 @@ int main(){
 		render_grid_console(grid, 250000.0f);
 		while(accumulated >= ATMOS_TICK){
 			tick(grid);
+            for(int i = 0; i < grid.size(); i++){
+                std::cout << grid.gases[O2][i] << " ";
+            }
 			std::cout << std::endl;
 			accumulated -= ATMOS_TICK;
 		}

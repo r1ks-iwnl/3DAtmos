@@ -64,6 +64,14 @@ struct atmos_grid{
 	//apparently operator= gets deleted if this is just a regular const
 	static constexpr float FLOW_RATE = 0.12f;
 
+	//How many mols are on this cell?
+	int total_mols(int index) const{
+		float total = 0.0f;
+		for(auto& gas : gases){
+			total += gas[index];
+		}
+		return total;
+	}
 	///Which cell are we in?
 	int index(int x, int y, int z) const{
 		return x + y * width + height * width * z;
