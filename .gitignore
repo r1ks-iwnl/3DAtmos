@@ -22,6 +22,7 @@ Thumbs.db
 .vscode/
 *.swp
 *.pyc
+.clangd
 
 # imgui
 imgui.ini

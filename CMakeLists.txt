@@ -25,5 +25,21 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 
 
-#add_executable(unit_test, )
-#target_link_libraries(tests PRIVATE Catch2::Catch2WithMain)
+add_executable(unit_test tests/test_atmos_grid.cpp
+    src/atmos_sim_core/atmos_grid.hpp
+    src/atmos_sim_core/atmos_grid.cpp   )
+
+target_link_libraries(unit_test PRIVATE Catch2::Catch2WithMain)
+
+if(MSVC)
+    get_filename_component(_msvc_bin_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    file(GLOB _asan_dlls "${_msvc_bin_dir}/clang_rt.asan*.dll")
+    if(_asan_dlls)
+        add_custom_command(TARGET unit_test POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                ${_asan_dlls}
+                $<TARGET_FILE_DIR:unit_test>
+            COMMENT "Copying MSVC ASan runtime DLLs to output directory"
+        )
+    endif()
+endif()

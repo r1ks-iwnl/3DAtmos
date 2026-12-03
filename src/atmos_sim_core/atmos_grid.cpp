@@ -17,7 +17,7 @@ void diffusion(atmos_grid& grid){
 	}
 
 	//CPU cache-hit-maxxing or something
-	for(int z = 0; z < grid.depth; z++){
+	for(int z = 0; z < grid.depth; z++){ //the nesting is FUCKED
 		for(int y = 0; y < grid.height; y++){
 			for(int x = 0; x < grid.width; x++){
 				int index = grid.index(x, y, z);
@@ -53,7 +53,7 @@ void diffusion(atmos_grid& grid){
 						float pressure_ratio = pressure_delta / donor_pressure;
 						flow = pressure_ratio * grid.FLOW_RATE;
 					}
-
+					
 					for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
 						//Bulk gas movement from pressure delta
 						float delta_mols = 0.0f;

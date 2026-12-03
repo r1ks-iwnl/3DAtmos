@@ -33,6 +33,7 @@ inline const std::array<float, gas::COUNT> DIFFUSION_RATE = [](){
 	return rates;
 }();
 
+inline const float HIGHEST_DIFFUSION_RATE = *std::max_element(DIFFUSION_RATE.begin(), DIFFUSION_RATE.end());
 
 
 struct atmos_grid{
@@ -65,7 +66,7 @@ struct atmos_grid{
 	static constexpr float FLOW_RATE = 0.12f;
 
 	//How many mols are on this cell?
-	int total_mols(int index) const{
+	float total_mols(int index) const{
 		float total = 0.0f;
 		for(auto& gas : gases){
 			total += gas[index];
