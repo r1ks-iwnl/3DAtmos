@@ -5,7 +5,7 @@
 constexpr double ATMOS_TICK = 0.01;
 
 TEST_CASE("Testing if room remains stable", "[atmos_grid]"){
-    atmos_grid grid = atmos_grid(10, 10, 10);
+    atmos_grid grid = atmos_grid(10, 10, 10, ATMOS_TICK);
 
     for(int i = 0; i < grid.size(); i++){
         for(int gas = 0; gas < gas::COUNT; gas++){
@@ -29,7 +29,7 @@ TEST_CASE("Testing if room remains stable", "[atmos_grid]"){
 }
 
 TEST_CASE("Testing if mass remains stable", "[atmos_grid]"){
-    atmos_grid grid = atmos_grid(10, 10, 10);
+    atmos_grid grid = atmos_grid(10, 10, 10, ATMOS_TICK);
 
     for(int i = 0; i < grid.size(); i++){
         for(int gas = 0; gas < gas::COUNT; gas++){

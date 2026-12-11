@@ -1,7 +1,10 @@
 #include "atmos_grid.hpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
 #include <utility>
 
-constexpr int DIRS[6][3] = {
+constexpr int DIRS[6][3] = {//diagonals...
 	{1, 0, 0}, {-1, 0, 0},
 	{0, 1, 0}, {0, -1, 0},
 	{0, 0, 1}, {0, 0, -1}
@@ -93,6 +96,125 @@ void diffusion(atmos_grid& grid){
 	std::swap(grid.temp, grid.temp_next);
 }
 
+float sutherland_conductivity(const atmos_grid &grid, int index, int gas){
+	float temp_ratio = std::max(grid.temp[index] / T20C, 0.0f);
+	temp_ratio = temp_ratio * std::sqrt(temp_ratio);
+	float sutherland_temp = (T20C + SUTHERLAND[gas]) / (grid.temp[index] + SUTHERLAND[gas]);
+	return CONDUCTIVITY[gas] * temp_ratio * sutherland_temp;
+}
+
+// J
+float fourier_law(const atmos_grid &grid, float sutherland_cond, float nsutherland_cond, int index, int nindex){
+	float temp_delta = std::abs(grid.temp[nindex] - grid.temp[index]);
+	if(sutherland_cond + nsutherland_cond <= 1e-6){
+		return 0.0f;
+	}
+	float face_conductivity = (2 * sutherland_cond * nsutherland_cond) / (sutherland_cond + nsutherland_cond);
+	//face area / face length = face length
+	return face_conductivity * TILE_SIZE * grid.tickrate * temp_delta;
+}
+
+void conduct_heat(atmos_grid& grid){
+	//should be inside atmos_grid later
+	std::vector<float> energy(grid.size(), 0.0f);
+	std::vector<float> energy_next(grid.size(), 0.0f);
+	for(int z = 0; z < grid.depth; z++){
+		for(int y = 0; y < grid.height; y++){
+			for(int x = 0; x < grid.width; x++){
+				int index = grid.index(x, y, z);
+				
+				if(grid.solid[index] == 1){
+					continue;
+				}
+
+				float thermal_equilibrium = 0.0f;
+				float index_gas_heatcap = grid.cell_heatcap(index);
+				float index_energy = 0.0f;
+				float delta_energy = 0.0f;
+				float sutherland_cond = 0.0f;
+
+				if(index_gas_heatcap <= 1e-6){
+					continue;
+				}
+
+				float total_mols = grid.total_mols(index);
+				if(total_mols <= 1e-6){
+					continue;
+				}
+
+				for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
+					float gas_ratio = grid.gases[our_gas][index] / total_mols;
+					sutherland_cond += sutherland_conductivity(grid, index, our_gas) * gas_ratio;
+				}
+
+
+				index_energy += index_gas_heatcap * grid.temp[index];
+				energy_next[index] = index_energy;
+
+
+				for(const auto& d : DIRS){
+					int nx = x + d[0];
+					int ny = y + d[1];
+					int nz = z + d[2];
+
+					if(!grid.in_bounds(nx, ny, nz)){
+						continue;
+					}
+					int next_index = grid.index(nx, ny, nz);
+
+					if(grid.solid[next_index] == 1){
+						continue;
+					}
+
+					float nindex_gas_heatcap = grid.cell_heatcap(next_index);
+					float nindex_energy = 0.0f;
+					float nsutherland_cond = 0.0f;
+
+					if(nindex_gas_heatcap <= 1e-6){
+						continue;
+					}
+
+					total_mols = grid.total_mols(next_index);
+					if(total_mols <= 1e-6){
+						continue;
+					}
+
+					for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
+						float gas_ratio = grid.gases[our_gas][next_index] / total_mols;
+						nsutherland_cond += sutherland_conductivity(grid, next_index, our_gas) * gas_ratio;
+					}
+					
+					nindex_energy += nindex_gas_heatcap * grid.temp[next_index];
+					if(index_gas_heatcap + nindex_gas_heatcap >= 1e-6){
+						thermal_equilibrium = (index_energy + nindex_energy) / (index_gas_heatcap + nindex_gas_heatcap);
+					}
+					
+					delta_energy = std::min(
+						fourier_law(grid, sutherland_cond, nsutherland_cond, index, next_index), 
+						1.0f/6.0f * index_gas_heatcap * std::abs(thermal_equilibrium - grid.temp[index]));
+					
+					delta_energy = std::copysign(delta_energy, grid.temp[next_index] - grid.temp[index]);
+
+					energy_next[index] += delta_energy;
+
+				}
+			}
+		}
+	}
+	
+	for(int i = 0; i < grid.size(); i++){
+		float heatcap = grid.cell_heatcap(i);
+		if(heatcap <= 1e-6){
+			grid.temp[i] = 0.0f;
+			continue;
+		}
+
+		grid.temp[i] = energy_next[i] / heatcap;
+	}
+	std::swap(energy, energy_next);
+}
+
 void tick(atmos_grid& grid){
-	diffusion(grid);
+	diffusion(grid); //need thermal conduction cause temp stays constant if there's no inflow
+	conduct_heat(grid);
 };

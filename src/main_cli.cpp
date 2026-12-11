@@ -11,13 +11,20 @@ int main(){
 	auto last_time = std::chrono::steady_clock::now();
 	double accumulated = 0.0;
 
-	atmos_grid grid = atmos_grid(5, 1, 1);
-	grid.gases[gas::O2][0] = 250000;
-    //grid.gases[gas::N2][grid.size() - 1] = 250000;
-	//grid.solid[grid.index(3, 0, 0)] = 1;
-	//grid.solid[grid.index(2, 1, 0)] = 1;
-	//grid.solid[grid.index(1, 2, 0)] = 1;
+	atmos_grid grid = atmos_grid(3, 3, 1, ATMOS_TICK);
+	grid.gases[gas::O2][0] = 50;
+    grid.gases[gas::O2][1] = 50;
+    grid.gases[gas::O2][2] = 50;
 
+    grid.gases[gas::O2][3] = 50;
+    grid.gases[gas::O2][4] = 50;
+    grid.gases[gas::O2][5] = 50;
+
+    grid.gases[gas::O2][6] = 50;
+    grid.gases[gas::O2][7] = 50;
+    grid.gases[gas::O2][8] = 50;
+
+    int ticks_counted = 0;
 	while(true){
 		std::cout << "\033[2J\033[?25l";
 		auto now = std::chrono::steady_clock::now();
@@ -27,15 +34,25 @@ int main(){
 
 		frame_dt = std::clamp(frame_dt, 0.0, 0.3001); //IEE-754 memes
 		accumulated += frame_dt;
-
-		render_grid_console(grid, 250000.0f);
 		while(accumulated >= ATMOS_TICK){
 			tick(grid);
             for(int i = 0; i < grid.size(); i++){
-                std::cout << grid.gases[O2][i] << " ";
+                std::cout << grid.gases[O2][i] << "/" << grid.temp[i] << "/" << grid.pressure[i] << " ";
+                if((i + 1) % 3 == 0){
+                    std::cout << std::endl;
+                }
+                if(grid.gases[O2][i] < 0){
+                    std::cout << i << std::endl;
+                }
+            }
+            if(ticks_counted == 10){
+                //grid.gases[gas::O2][0] += 50;
+                grid.temp[0] += 1500;
+                grid.gases[gas::O2][8] -= 50;
             }
 			std::cout << std::endl;
 			accumulated -= ATMOS_TICK;
+            ticks_counted += 1;
 		}
 		
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));

@@ -8,18 +8,34 @@
 
 enum gas { O2, N2, COUNT };
 
+constexpr float TILE_SIZE = 1.0f;
 constexpr float T20C = 293.15f; //K
 constexpr float R_GAS = 8.3144f; //Molar gas constant
-// J/(mol * K) Molar heat capacity C_{v,m}, constant volume
+
+// J/(mol * K); Molar heat capacity C_{v,m}, constant volume
 constexpr float HEAT_CAP[gas::COUNT] = {
 	21.0f, //O2
 	20.8f,  //N2
 };
+
 // g/mol
 constexpr float MOLAR_MASS[gas::COUNT] = {
 	31.998f, //O2
 	28.0134f, //N2
 };
+
+// K
+constexpr float SUTHERLAND[gas::COUNT] = {
+	139.0f, //O2
+	107.0f, //N2
+};
+
+// W/m*k; at 293.15K & 1atm
+constexpr float CONDUCTIVITY[gas::COUNT] = {
+	0.0260, //O2
+	0.0255, //N2
+};
+
 constexpr float BASE_DIFFUSION_RATE = 0.03f;
 constexpr float LIGHTEST_MOLAR_MASS = *std::min_element(MOLAR_MASS, MOLAR_MASS + gas::COUNT);
 
@@ -40,7 +56,7 @@ struct atmos_grid{
 	int width = 0;
 	int height = 0;
 	int depth = 0;
-	
+	float tickrate = 0.0f;
 	
 	//double-buffered so we move only one step at a time
 	std::array<std::vector<float>, gas::COUNT> gases;
@@ -51,8 +67,9 @@ struct atmos_grid{
 	std::vector<float> temp_next;
 	std::vector<float> pressure;
 	
-	atmos_grid(int w, int h, int d) : width(w), height(h), depth(d), solid(size(), 0),
-		temp(size(), T20C), temp_next(size(), T20C), pressure(size(), 0.0f) 
+	atmos_grid(int w, int h, int d, float t) : width(w), height(h), depth(d), tickrate(t),
+		solid(size(), 0), temp(size(), T20C), temp_next(size(), T20C), 
+		pressure(size(), 0.0f) 
 	{
 		for(auto& gas : gases){
 			gas.resize(size(), 0.0f);
@@ -98,8 +115,17 @@ struct atmos_grid{
 		return false;
 	}
 
+	///Heat capacity of this cell
+	float cell_heatcap(int index){
+		float heatcap = 0.0f;
+		for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
+			heatcap += gases[our_gas][index] * HEAT_CAP[our_gas];
+		}
+		return heatcap;
+	}
+
 };
 
 void diffusion(atmos_grid& grid);
-
+void conduct_heat(atmos_grid& grid);
 void tick(atmos_grid& grid);
