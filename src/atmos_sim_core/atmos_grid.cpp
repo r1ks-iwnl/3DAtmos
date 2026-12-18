@@ -13,6 +13,7 @@ constexpr int DIRS[6][3] = {//diagonals...
 void diffusion(atmos_grid& grid){
 	//Sync the buffers
 	grid.gases_next = grid.gases;
+	grid.energy_next = grid.energy;
 	grid.temp_next = grid.temp;
 
 	for(int i = 0; i < grid.size(); i++){
@@ -76,6 +77,7 @@ void diffusion(atmos_grid& grid){
 						float donor_temp = delta_mols > 0 ? grid.temp[next_index] : grid.temp[index];
 
 						cell_energy += delta_mols * HEAT_CAP[our_gas] * donor_temp;
+						grid.energy_next[index] += cell_energy;
 					}
 				}
 
@@ -93,6 +95,7 @@ void diffusion(atmos_grid& grid){
 	}
 
 	std::swap(grid.gases, grid.gases_next);
+	std::swap(grid.energy, grid.energy_next);
 	std::swap(grid.temp, grid.temp_next);
 }
 
@@ -115,9 +118,7 @@ float fourier_law(const atmos_grid &grid, float sutherland_cond, float nsutherla
 }
 
 void conduct_heat(atmos_grid& grid){
-	//should be inside atmos_grid later
-	std::vector<float> energy(grid.size(), 0.0f);
-	std::vector<float> energy_next(grid.size(), 0.0f);
+	grid.energy_next = grid.energy;
 	for(int z = 0; z < grid.depth; z++){
 		for(int y = 0; y < grid.height; y++){
 			for(int x = 0; x < grid.width; x++){
@@ -147,10 +148,8 @@ void conduct_heat(atmos_grid& grid){
 					sutherland_cond += sutherland_conductivity(grid, index, our_gas) * gas_ratio;
 				}
 
-
 				index_energy += index_gas_heatcap * grid.temp[index];
-				energy_next[index] = index_energy;
-
+				grid.energy_next[index] = index_energy;
 
 				for(const auto& d : DIRS){
 					int nx = x + d[0];
@@ -195,7 +194,7 @@ void conduct_heat(atmos_grid& grid){
 					
 					delta_energy = std::copysign(delta_energy, grid.temp[next_index] - grid.temp[index]);
 
-					energy_next[index] += delta_energy;
+					grid.energy_next[index] += delta_energy;
 
 				}
 			}
@@ -209,9 +208,9 @@ void conduct_heat(atmos_grid& grid){
 			continue;
 		}
 
-		grid.temp[i] = energy_next[i] / heatcap;
+		grid.temp[i] = grid.energy_next[i] / heatcap;
 	}
-	std::swap(energy, energy_next);
+	std::swap(grid.energy, grid.energy_next);
 }
 
 void tick(atmos_grid& grid){
