@@ -34,7 +34,7 @@ void diffusion(atmos_grid& grid){
 					cell_heat_capacity += grid.gases[gas][index] * HEAT_CAP[gas];
 				}
 				float cell_energy = cell_heat_capacity * grid.temp[index];
-				
+
 				for(const auto& d : DIRS){
 					int nx = x + d[0];
 					int ny = y + d[1];
@@ -57,7 +57,7 @@ void diffusion(atmos_grid& grid){
 						float pressure_ratio = pressure_delta / donor_pressure;
 						flow = pressure_ratio * grid.FLOW_RATE;
 					}
-					
+
 					for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
 						//Bulk gas movement from pressure delta
 						float delta_mols = 0.0f;
@@ -77,10 +77,12 @@ void diffusion(atmos_grid& grid){
 						float donor_temp = delta_mols > 0 ? grid.temp[next_index] : grid.temp[index];
 
 						cell_energy += delta_mols * HEAT_CAP[our_gas] * donor_temp;
-						grid.energy_next[index] += cell_energy;
 					}
-				}
 
+				}
+				
+				grid.energy_next[index] = cell_energy;
+				
 				float end_heat_capacity = 0.0f;
 
 				for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
@@ -89,7 +91,7 @@ void diffusion(atmos_grid& grid){
 
 				if(end_heat_capacity > 1e-6f){
 					grid.temp_next[index] = cell_energy / end_heat_capacity;
-				} else grid.temp_next[index] = 0.0f;		
+				} else grid.temp_next[index] = 0.0f;
 			}
 		}
 	}
@@ -123,7 +125,7 @@ void conduct_heat(atmos_grid& grid){
 		for(int y = 0; y < grid.height; y++){
 			for(int x = 0; x < grid.width; x++){
 				int index = grid.index(x, y, z);
-				
+
 				if(grid.solid[index] == 1){
 					continue;
 				}
@@ -182,16 +184,16 @@ void conduct_heat(atmos_grid& grid){
 						float gas_ratio = grid.gases[our_gas][next_index] / total_mols;
 						nsutherland_cond += sutherland_conductivity(grid, next_index, our_gas) * gas_ratio;
 					}
-					
+
 					nindex_energy += nindex_gas_heatcap * grid.temp[next_index];
 					if(index_gas_heatcap + nindex_gas_heatcap >= 1e-6){
 						thermal_equilibrium = (index_energy + nindex_energy) / (index_gas_heatcap + nindex_gas_heatcap);
 					}
-					
+
 					delta_energy = std::min(
-						fourier_law(grid, sutherland_cond, nsutherland_cond, index, next_index), 
+						fourier_law(grid, sutherland_cond, nsutherland_cond, index, next_index),
 						1.0f/6.0f * index_gas_heatcap * std::abs(thermal_equilibrium - grid.temp[index]));
-					
+
 					delta_energy = std::copysign(delta_energy, grid.temp[next_index] - grid.temp[index]);
 
 					grid.energy_next[index] += delta_energy;
@@ -200,7 +202,7 @@ void conduct_heat(atmos_grid& grid){
 			}
 		}
 	}
-	
+
 	for(int i = 0; i < grid.size(); i++){
 		float heatcap = grid.cell_heatcap(i);
 		if(heatcap <= 1e-6){
