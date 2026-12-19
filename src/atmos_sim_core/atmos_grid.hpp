@@ -110,7 +110,14 @@ struct atmos_grid{
 	};
 
 	///What are the coordinates of our cell?
-	coords_struct coords(int index) const;
+	coords_struct coords(int index) const{
+		int slice = width * height;
+		int z = index / slice;
+		int rem = index % slice;
+		int y = rem / width;
+		int x = rem % width;
+		return {x, y, z};
+	}
 
 	///Are we still inside the grid?
 	bool in_bounds(int x, int y, int z) const{
@@ -121,14 +128,18 @@ struct atmos_grid{
 	}
 
 	///Heat capacity of this cell
-	float cell_heatcap(int index){
+	float cell_heatcap(int index, const std::array<std::vector<float>, gas::COUNT>& our_gases) const{
 		float heatcap = 0.0f;
 		for(int our_gas = 0; our_gas < gas::COUNT; our_gas++){
-			heatcap += gases[our_gas][index] * HEAT_CAP[our_gas];
+			heatcap += our_gases[our_gas][index] * HEAT_CAP[our_gas];
 		}
 		return heatcap;
 	}
-
+	
+	///Heat capacity of this cell
+	float cell_heatcap(int index) const{
+		return cell_heatcap(index, gases);
+	}
 };
 
 void diffusion(atmos_grid& grid);
