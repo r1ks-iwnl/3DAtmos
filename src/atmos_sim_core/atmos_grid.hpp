@@ -32,8 +32,8 @@ constexpr float SUTHERLAND[gas::COUNT] = {
 
 // W/m*k; at 293.15K & 1atm
 constexpr float CONDUCTIVITY[gas::COUNT] = {
-	0.0260, //O2
-	0.0255, //N2
+	0.0260f, //O2
+	0.0255f, //N2
 };
 
 constexpr float BASE_DIFFUSION_RATE = 0.03f;
@@ -56,7 +56,7 @@ struct atmos_grid{
 	int width = 0;
 	int height = 0;
 	int depth = 0;
-	float tickrate = 0.0f;
+	double tickrate = 0.0;
 	
 	//double-buffered so we move only one step at a time
 	std::array<std::vector<float>, gas::COUNT> gases;
@@ -72,7 +72,7 @@ struct atmos_grid{
 	std::vector<float> temp_next;
 	std::vector<float> pressure;
 	
-	atmos_grid(int w, int h, int d, float t) : width(w), height(h), depth(d), tickrate(t),
+	atmos_grid(int w, int h, int d, double t) : width(w), height(h), depth(d), tickrate(t),
 		energy(size(), 0.0f), energy_next(size(), 0.0f),
 		solid(size(), 0), vacuum(size(), 0),
 		temp(size(), T20C), temp_next(size(), T20C), 

@@ -120,7 +120,7 @@ float fourier_law(const atmos_grid &grid, float sutherland_cond, float nsutherla
 	}
 	float face_conductivity = (2 * sutherland_cond * nsutherland_cond) / (sutherland_cond + nsutherland_cond);
 	//face area / face length = face length
-	return face_conductivity * TILE_SIZE * grid.tickrate * temp_delta;
+	return static_cast<float>(face_conductivity * TILE_SIZE * grid.tickrate * temp_delta);
 }
 
 void conduct_pairs(atmos_grid &grid, int index, float index_gas_heatcap, float sutherland_cond){
