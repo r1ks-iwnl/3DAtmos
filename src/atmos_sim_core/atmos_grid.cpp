@@ -178,7 +178,7 @@ void conduct_pairs(atmos_grid &grid, int index, float index_gas_heatcap, float s
 void conduct_heat(atmos_grid& grid){
 	grid.energy_next = grid.energy;
 	for(int index = 0; index < grid.size(); index++){
-		if(grid.solid[index] == 1){
+		if(grid.solid[index] == 1 || grid.vacuum[index] == 1){
 			continue;
 		}
 

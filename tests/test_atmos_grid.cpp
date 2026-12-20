@@ -168,3 +168,56 @@ TEST_CASE("Testing if vacuum drains room", "[atmos_grid]"){
 
     REQUIRE(prev_mols == Catch::Approx(0.0f).margin(0.01f));
 }
+
+TEST_CASE("Testing if vacuumed room can be refilled", "[atmos_grid]"){
+    atmos_grid grid = atmos_grid(3, 3, 1, ATMOS_TICK);
+
+    for(int i = 0; i < grid.size(); i++){
+        for(int gas = 0; gas < gas::COUNT; gas++){
+            grid.gases[gas][i] = 50.0f;
+        }
+    }
+
+    int vacuum_idx = grid.size() - 1;
+    grid.vacuum[vacuum_idx] = 1;
+
+    // vacuum the room
+    for(int ticks = 0; ticks < 1000; ticks++){
+        tick(grid);
+    }
+
+    double mols_after_vacuum = 0.0;
+    for(int i = 0; i < grid.size(); i++){
+        mols_after_vacuum += grid.total_mols(i);
+    }
+    REQUIRE(mols_after_vacuum == Catch::Approx(0.0).margin(0.01));
+
+    // seal the vacuum and refill
+    grid.vacuum[vacuum_idx] = 0;
+    double injected_o2 = 100.0 * grid.size();
+    grid.gases[gas::O2][0] += static_cast<float>(injected_o2);
+    grid.temp[0] = T20C;
+
+    double expected_o2 = 0.0;
+    for(int i = 0; i < grid.size(); i++){
+        expected_o2 += grid.gases[gas::O2][i];
+    }
+
+    for(int ticks = 0; ticks < 1000; ticks++){
+        tick(grid);
+    }
+
+    double final_o2 = 0.0;
+    for(int i = 0; i < grid.size(); i++){
+        INFO("cell " << i);
+        REQUIRE(std::isfinite(grid.gases[gas::O2][i]));
+        REQUIRE(grid.gases[gas::O2][i] == Catch::Approx(100.0f).margin(0.5f));
+        REQUIRE(grid.gases[gas::N2][i] == Catch::Approx(0.0f).margin(0.01f));
+        REQUIRE(std::isfinite(grid.temp[i]));
+        REQUIRE(grid.temp[i] == Catch::Approx(T20C).margin(0.5f));
+        REQUIRE(grid.pressure[i] > 0.0f);
+        final_o2 += grid.gases[gas::O2][i];
+    }
+
+    REQUIRE(final_o2 == Catch::Approx(expected_o2).margin(0.1));
+}
