@@ -61,6 +61,15 @@ void diffuse_pair(atmos_grid &grid, int index, float &cell_energy){
 }
 
 void diffusion(atmos_grid& grid){
+	for(int i = 0; i < grid.size(); i++){
+		if(grid.vacuum[i] == 1){
+			for(int gas = 0; gas < gas::COUNT; gas++){
+				grid.gases[gas][i] = 0.0f;
+			}
+			grid.temp[i] = 0.0f;
+		}
+	}
+
 	//Sync the buffers
 	grid.gases_next = grid.gases;
 	grid.energy_next = grid.energy;
@@ -72,7 +81,7 @@ void diffusion(atmos_grid& grid){
 
 	for(int index = 0; index < grid.size(); index++){
 
-		if(grid.solid[index] == 1){
+		if(grid.solid[index] == 1 || grid.vacuum[index] == 1){
 			continue;
 		}
 
@@ -210,4 +219,4 @@ void conduct_heat(atmos_grid& grid){
 void tick(atmos_grid& grid){
 	diffusion(grid); //need thermal conduction cause temp stays constant if there's no inflow
 	conduct_heat(grid);
-};
+}

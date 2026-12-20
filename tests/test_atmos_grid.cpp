@@ -46,7 +46,7 @@ TEST_CASE("Testing if mass remains stable", "[atmos_grid]"){
         for(int gas = 0; gas < gas::COUNT; gas++){
             int index1 = std::rand() % grid.size();
             int index2 = std::rand() % grid.size();
-            //hacky stuff that should be ideally solved in diffuse()
+
             if(grid.gases[gas][index2] >= 10){
                 grid.gases[gas][index1] += 10;
                 grid.gases[gas][index2] -= 10;

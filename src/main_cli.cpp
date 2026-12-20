@@ -4,7 +4,7 @@
 #include "atmos_sim_core/atmos_grid.hpp"
 #include <iostream>
 
-constexpr double ATMOS_TICK = 0.1; //10 ticks/s
+constexpr double ATMOS_TICK = 0.01;
 void render_grid_console(const atmos_grid& grid, float max_o2);
 
 int main(){
@@ -23,6 +23,7 @@ int main(){
     grid.gases[gas::O2][6] = 50;
     grid.gases[gas::O2][7] = 50;
     grid.gases[gas::O2][8] = 50;
+    grid.vacuum[8] = 1;
 
     int ticks_counted = 0;
 	while(true){
@@ -36,19 +37,13 @@ int main(){
 		accumulated += frame_dt;
 		while(accumulated >= ATMOS_TICK){
 			tick(grid);
+
+            std::cout << "\033[H";
             for(int i = 0; i < grid.size(); i++){
-                std::cout << grid.gases[O2][i] << "/" << grid.temp[i] << "/" << grid.pressure[i] << " ";
+                std::cout <<  grid.total_mols(i) << "/" << grid.temp[i] << "/" << grid.pressure[i] << " ";
                 if((i + 1) % 3 == 0){
                     std::cout << std::endl;
                 }
-                if(grid.gases[O2][i] < 0){
-                    std::cout << i << std::endl;
-                }
-            }
-            if(ticks_counted == 10){
-                //grid.gases[gas::O2][0] += 50;
-                grid.temp[0] += 1500;
-                grid.gases[gas::O2][8] -= 50;
             }
 			std::cout << std::endl;
 			accumulated -= ATMOS_TICK;
