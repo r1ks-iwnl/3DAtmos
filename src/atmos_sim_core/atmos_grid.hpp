@@ -72,6 +72,7 @@ struct atmos_grid{
 	std::vector<float> temp_next;
 	std::vector<float> pressure;
 	
+	atmos_grid();
 	atmos_grid(int w, int h, int d, double t) : width(w), height(h), depth(d), tickrate(t),
 		energy(size(), 0.0f), energy_next(size(), 0.0f),
 		solid(size(), 0), vacuum(size(), 0),
