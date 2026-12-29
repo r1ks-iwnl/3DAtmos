@@ -1,8 +1,6 @@
 #include <glad/glad.h>
 #include <GLFW/glfw3.h>
 #include <iostream>
-#include <chrono>
-#include <algorithm>
 #include <string>
 
 #include "slice_render/slice_renderer.hpp"
@@ -11,8 +9,40 @@
 
 constexpr double ATMOS_TICK = 0.01;
 
+struct app_state {
+    slice_renderer* renderer;
+    bool* updated;
+    int last_fps;
+};
+
+void update_window_title(GLFWwindow* window, render_mode mode, int fps){
+    std::string title = std::string("3DAtmos | Mode: ") + render_mode_name(mode)
+                      + " | FPS: " + std::to_string(fps);
+    glfwSetWindowTitle(window, title.c_str());
+}
+
 void framebuffer_size_callback(GLFWwindow* window, int width, int height){
     glViewport(0, 0, width, height);
+}
+
+void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods){
+    if(action != GLFW_PRESS) return;
+
+    auto* state = static_cast<app_state*>(glfwGetWindowUserPointer(window));
+    if(!state) return;
+
+    render_mode next_mode = state->renderer->get_mode();
+    switch(key){
+        case GLFW_KEY_1: next_mode = render_mode::gas; break;
+        case GLFW_KEY_2: next_mode = render_mode::energy; break;
+        case GLFW_KEY_3: next_mode = render_mode::pressure; break;
+        case GLFW_KEY_4: next_mode = render_mode::temperature; break;
+        default: return;
+    }
+
+    state->renderer->set_mode(next_mode);
+    *state->updated = true;
+    update_window_title(window, next_mode, state->last_fps);
 }
 
 void error_callback(int errorcode, const char* description){
@@ -46,13 +76,17 @@ int main(){
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     atmos_grid sim(100, 100, 1, ATMOS_TICK);
-    slice_renderer renderer = slice_renderer(sim.width, sim.height);
+    slice_renderer renderer(sim.width, sim.height);
     frame_clock clock(ATMOS_TICK, 0.05);
     
     sim.gases[gas::O2][2500] = 2500;
     sim.gases[gas::N2][0] = 2000;
 
     bool updated = true;
+    app_state state{ &renderer, &updated, 0 };
+    glfwSetWindowUserPointer(window, &state);
+    glfwSetKeyCallback(window, key_callback);
+    update_window_title(window, renderer.get_mode(), state.last_fps);
 
     while(!glfwWindowShouldClose(window)){
         glClear(GL_COLOR_BUFFER_BIT); 
@@ -77,8 +111,8 @@ int main(){
 		}
 
         if(auto fps = clock.fps()){
-            std::string title = "3DAtmos | FPS: " + std::to_string(*fps);
-            glfwSetWindowTitle(window, title.c_str());
+            state.last_fps = *fps;
+            update_window_title(window, renderer.get_mode(), state.last_fps);
         }
     }
 
