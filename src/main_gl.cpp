@@ -11,6 +11,7 @@ constexpr double ATMOS_TICK = 0.01;
 
 struct app_state {
     slice_renderer* renderer;
+    atmos_grid* sim;
     bool* updated;
     int last_fps;
 };
@@ -37,6 +38,9 @@ void key_callback(GLFWwindow* window, int key, int scancode, int action, int mod
         case GLFW_KEY_2: next_mode = render_mode::energy; break;
         case GLFW_KEY_3: next_mode = render_mode::pressure; break;
         case GLFW_KEY_4: next_mode = render_mode::temperature; break;
+
+        case GLFW_KEY_Q: state->renderer->offset_z(-1, *state->sim);
+        case GLFW_KEY_E: state->renderer->offset_z(1, *state->sim);
         default: return;
     }
 
@@ -75,15 +79,15 @@ int main(){
     glViewport(0, 0, 800, 600);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
-    atmos_grid sim(100, 100, 1, ATMOS_TICK);
+    atmos_grid sim(10, 10, 4, ATMOS_TICK);
     slice_renderer renderer(sim.width, sim.height);
     frame_clock clock(ATMOS_TICK, 0.05);
     
-    sim.gases[gas::O2][2500] = 2500;
+    sim.gases[gas::O2][250] = 2500;
     sim.gases[gas::N2][0] = 2000;
 
     bool updated = true;
-    app_state state{ &renderer, &updated, 0 };
+    app_state state{ &renderer, &sim, &updated, 0 };
     glfwSetWindowUserPointer(window, &state);
     glfwSetKeyCallback(window, key_callback);
     update_window_title(window, renderer.get_mode(), state.last_fps);

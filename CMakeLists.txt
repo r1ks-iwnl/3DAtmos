@@ -24,6 +24,12 @@ FetchContent_Declare(
     GIT_TAG        v1.93.1
 )
 
+FetchContent_Declare(
+    glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG        1.0.3
+)
+
 set(GLFW_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -31,6 +37,7 @@ set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(Catch2)
 FetchContent_MakeAvailable(GLFW)
 FetchContent_MakeAvailable(imgui)
+FetchContent_MakeAvailable(glm)
 
 add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui.cpp
@@ -60,7 +67,7 @@ src/slice_render/slice_renderer.cpp
 src/shader/shader.cpp
 )
 
-target_link_libraries(3datmos PRIVATE imgui glad glfw opengl32)
+target_link_libraries(3datmos PRIVATE imgui glad glfw opengl32 glm)
 target_link_libraries(unit_test PRIVATE Catch2::Catch2WithMain)
 
 #ASAN/UBSAN

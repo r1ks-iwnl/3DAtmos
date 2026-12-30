@@ -2,6 +2,8 @@
 #include <cmath>
 #include "../shader/shader.hpp"
 #include "slice_renderer.hpp"
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 namespace {
 std::array<float, 3> heatmap_color(float normalized_value) {
@@ -115,9 +117,7 @@ void slice_renderer::draw(){
 }
 
 void slice_renderer::fill_gas_colors(const atmos_grid& sim){
-    int cell_count = std::min(width * height, sim.size());
-
-    for(int idx = 0; idx < cell_count; idx++){
+    for(int idx : sim.cells_on_z(z_level)){
         float r = 0.0f;
         float g = 0.0f;
         float b = 0.0f;
@@ -143,17 +143,18 @@ void slice_renderer::fill_gas_colors(const atmos_grid& sim){
             b = 0.4f * (1.0f - blend_factor) + b * blend_factor;
         }
 
-        rgb_buffer[idx * 3 + 0] = r;
-        rgb_buffer[idx * 3 + 1] = g;
-        rgb_buffer[idx * 3 + 2] = b;
+        const auto c = sim.coords(idx);
+        int texture_idx = c.y * width + c.x;
+        rgb_buffer[texture_idx * 3 + 0] = r;
+        rgb_buffer[texture_idx * 3 + 1] = g;
+        rgb_buffer[texture_idx * 3 + 2] = b;
     }
 }
 
 void slice_renderer::fill_scalar_heatmap(const atmos_grid& sim, const std::vector<float>& field, float max_val, bool log_scale){
-    int cell_count = std::min(width * height, sim.size());
     float denom = log_scale ? std::log1p(max_val) : max_val;
 
-    for(int idx = 0; idx < cell_count; idx++){
+    for(int idx : sim.cells_on_z(z_level)){
         float r = 0.0f;
         float g = 0.0f;
         float b = 0.0f;
@@ -173,9 +174,11 @@ void slice_renderer::fill_scalar_heatmap(const atmos_grid& sim, const std::vecto
             }
         }
 
-        rgb_buffer[idx * 3 + 0] = r;
-        rgb_buffer[idx * 3 + 1] = g;
-        rgb_buffer[idx * 3 + 2] = b;
+        const auto c = sim.coords(idx);
+        int texture_idx = c.y * width + c.x;
+        rgb_buffer[texture_idx * 3 + 0] = r;
+        rgb_buffer[texture_idx * 3 + 1] = g;
+        rgb_buffer[texture_idx * 3 + 2] = b;
     }
 }
 
@@ -197,4 +200,8 @@ void slice_renderer::update(const atmos_grid& sim){
 
     glBindTexture(GL_TEXTURE_2D, tex);
     glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGB, GL_FLOAT, rgb_buffer.data());
+}
+
+void slice_renderer::offset_z(int offset, const atmos_grid& sim){
+    z_level = std::clamp(z_level + offset, 0, sim.depth - 1);
 }

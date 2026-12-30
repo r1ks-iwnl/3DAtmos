@@ -22,8 +22,10 @@ class slice_renderer {
         GLuint ebo;
         GLuint tex;
 
-        int width;
-        int height;
+        int width = 800;
+        int height = 600;
+
+        int z_level = 1;
 
         render_mode mode = render_mode::gas;
 
@@ -47,6 +49,8 @@ class slice_renderer {
 
         void update(const atmos_grid& sim);
         void draw();
+
+        void offset_z(int z, const atmos_grid& sim);
 
         slice_renderer(const slice_renderer&) = delete;
         slice_renderer& operator=(const slice_renderer&) = delete;

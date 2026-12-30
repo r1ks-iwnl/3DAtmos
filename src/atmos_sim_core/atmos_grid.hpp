@@ -143,6 +143,18 @@ struct atmos_grid{
 	float cell_heatcap(int index) const{
 		return cell_heatcap(index, gases);
 	}
+
+	///Indexes on this z level
+	std::vector<int> cells_on_z(int z) const{
+    	std::vector<int> cells;
+		cells.reserve(width * height);
+    	for(int y = 0; y < height; y++){
+    	    for(int x = 0; x < width; x++){
+    	        cells.push_back(index(x, y, z));
+    	    }
+    	}
+		return cells;
+	}
 };
 
 void diffusion(atmos_grid& grid);
